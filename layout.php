@@ -1,7 +1,7 @@
 <?php
-function renderHeader(string $title = 'Perpustakaan FP'): void {
+function renderHeader(string $title = 'Perpustakaan ITS'): void {
     $role = currentRole();
-    $userName = $_SESSION['user']['name'] ?? 'Guest';
+    $username = $_SESSION['user']['username'] ?? 'Guest';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -39,7 +39,7 @@ function renderHeader(string $title = 'Perpustakaan FP'): void {
                     <a href="<?= BASE_URL ?>/auth/login.php" class="btn btn-outline-light btn-sm">Login</a>
                     <a href="<?= BASE_URL ?>/auth/register.php" class="btn btn-primary btn-sm">Register</a>
                 <?php else: ?>
-                    <span class="small me-2"><?= htmlspecialchars($userName) ?></span>
+                    <span class="small me-2"><?= htmlspecialchars($username) ?></span>
                     <a href="<?= BASE_URL ?>/auth/logout.php" class="btn btn-danger btn-sm">Logout</a>
                 <?php endif; ?>
             </div>

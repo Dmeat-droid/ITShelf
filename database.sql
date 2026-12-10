@@ -1,14 +1,19 @@
-CREATE DATABASE IF NOT EXISTS db_perpustakaan;
+CREATE DATABASE IF NOT EXISTS db_perpustakaan
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
 USE db_perpustakaan;
 
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
+    username VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     role ENUM('customer', 'staff', 'admin') NOT NULL DEFAULT 'customer',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+INSERT INTO users (username, password, role)
+VALUES ('admin', '$2y$12$4zar9SMx2gvMpvmyZG/TIOfOXHwU8YO4bmKm8lAX6U9abORRjh9Z.', 'admin');
 
 CREATE TABLE books (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -43,13 +48,8 @@ CREATE TABLE borrowings (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Akun Dummy (Password semua akun: password123)
-INSERT INTO users (name, email, password, role) VALUES
-('Admin Perpus', 'admin@perpus.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin'),
-('Staff Perpus', 'staff@perpus.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'staff'),
-('Budi Customer', 'customer@perpus.test', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'customer');
-
--- Data Buku Dummy
 INSERT INTO books (title, author, publication_year, stock, synopsis) VALUES
-('Clean Code', 'Robert C. Martin', 2008, 5, 'Panduan praktik terbaik menulis kode yang bersih, mudah dibaca, dan mudah dipelihara.'),
-('Laskar Pelangi', 'Andrea Hirata', 2005, 3, 'Kisah perjuangan sepuluh anak dari keluarga miskin di Belitung yang bersekolah di sekolah Muhammadiyah.');
+('Clean Code', 'Robert C. Martin', 2008, 5,
+ 'Panduan praktik terbaik menulis kode yang bersih, mudah dibaca, dan mudah dipelihara.'),
+('Laskar Pelangi', 'Andrea Hirata', 2005, 3,
+ 'Kisah perjuangan sepuluh anak dari keluarga miskin di Belitung.');

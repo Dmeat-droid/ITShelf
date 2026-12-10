@@ -4,7 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // Sesuaikan nama folder jika berbeda
-define('BASE_URL', '/fp-perpustakaan-php');
+define('BASE_URL', '/ITShelf');
 
 $host = 'localhost';
 $db   = 'db_perpustakaan';
