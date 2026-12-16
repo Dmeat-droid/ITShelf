@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && basename($_SERVER['SCRIPT_FILENAME'
     }
 
     if ($action === 'create') {
-        cekRole(['customer']);
+        cekRole(['customer', 'staff', 'admin']);
 
         $rating  = (int)($_POST['rating'] ?? 0);
         $comment = trim($_POST['comment'] ?? '');
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && basename($_SERVER['SCRIPT_FILENAME'
             }
         }
     } elseif ($action === 'update') {
-        cekRole(['customer']);
+        cekRole(['customer', 'staff', 'admin']);
 
         $reviewId = (int)($_POST['review_id'] ?? 0);
         $rating   = (int)($_POST['rating'] ?? 0);
@@ -180,7 +180,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                 <?php endforeach; ?>
             <?php endif; ?>
 
-            <?php if ($role === 'customer' && !$hasReviewed): ?>
+            <?php if ($role != 'anonymous' && !$hasReviewed): ?>
                 <button type="button"
                         class="btn btn-sm btn-primary rounded-pill px-3 ms-md-2"
                         data-bs-toggle="modal"
@@ -217,7 +217,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
         <div class="row g-4">
             <?php foreach ($reviews as $rev): ?>
                 <?php
-                $isOwner     = ($role === 'customer' && $userId === (int)$rev['user_id']);
+                $isOwner     = ($role != 'anonymous' && $userId === (int)$rev['user_id']);
                 $canModerate = in_array($role, ['staff', 'admin'], true);
                 $filledStars = str_repeat('★ ', (int)$rev['rating']);
                 $emptyStars  = str_repeat('☆ ', 5 - (int)$rev['rating']);
@@ -248,7 +248,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                                 </div>
 
                                 <!-- Isi Komentar -->
-                                <p class="text-secondar text-blacky mb-4" style="line-height: 1.6;">
+                                <p class="text-black mb-4" style="line-height: 1.6;">
                                     <?= nl2br(htmlspecialchars($rev['comment'])) ?>
                                 </p>
                             </div>
@@ -330,8 +330,8 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
         </div>
     <?php endif; ?>
 
-    <!-- Modal Tambah Review (Khusus Customer yang belum mengulas buku ini) -->
-    <?php if ($role === 'customer' && !$hasReviewed): ?>
+    <!-- Modal Tambah Review -->
+    <?php if ($role != 'anonymous' && !$hasReviewed): ?>
         <div class="modal fade" id="createReviewModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow rounded-4">
