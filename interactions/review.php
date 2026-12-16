@@ -59,12 +59,12 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
         <div class="d-flex flex-wrap align-items-center gap-2">
             <?php if ($totalReviews > 0): ?>
                 <a href="?id=<?= $bookId ?>#reviews-section"
-                   class="btn btn-sm rounded-pill px-3 <?= $selectedRating === 0 ? 'btn-dark' : 'btn-outline-secondary bg-white' ?>">
+                   class="btn btn-sm rounded-pill px-3 <?= $selectedRating === 0 ? 'btn-dark' : 'btn-outline-dark' ?>">
                     All
                 </a>
                 <?php foreach ([5, 4, 3, 2, 1] as $star): ?>
                     <a href="?id=<?= $bookId ?>&rating=<?= $star ?>#reviews-section"
-                       class="btn btn-sm rounded-pill px-3 <?= $selectedRating === $star ? 'btn-dark' : 'btn-outline-secondary bg-white' ?>">
+                       class="btn btn-sm rounded-pill px-3 <?= $selectedRating === $star ? 'btn-dark' : 'btn-outline-dark' ?>">
                         ★ <?= $star ?>
                     </a>
                 <?php endforeach; ?>
@@ -83,7 +83,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                 <form action="<?= BASE_URL ?>/api/external_reviews.php" method="POST" class="d-inline">
                     <input type="hidden" name="book_id" value="<?= $bookId ?>">
                     <input type="hidden" name="limit" value="3">
-                    <button type="submit" class="btn btn-sm btn-outline-dark bg-white rounded-pill px-3">
+                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
                         + Generate Review
                     </button>
                 </form>
