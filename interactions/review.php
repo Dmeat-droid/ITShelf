@@ -36,7 +36,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
         $averageRating = round($sumRating / $totalReviews, 1);
     }
 
-    // Filter rating opsional via query string (?rating=5#reviews-section)
+    // Filter rating opsional via query string
     $selectedRating = isset($_GET['rating']) ? (int)$_GET['rating'] : 0;
     $reviews = ($selectedRating >= 1 && $selectedRating <= 5)
         ? array_filter($allReviews, fn($r) => (int)$r['rating'] === $selectedRating)
@@ -55,7 +55,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
             </p>
         </div>
 
-        <!-- Filter Pills + Tombol Tulis Review -->
+        <!-- Filter Pills + Tombol Review  -->
         <div class="d-flex flex-wrap align-items-center gap-2">
             <?php if ($totalReviews > 0): ?>
                 <a href="?id=<?= $bookId ?>#reviews-section"
@@ -77,6 +77,16 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                         data-bs-target="#createReviewModal">
                     + Tulis Review
                 </button>
+            <?php endif; ?>
+
+            <?php if ($role === 'admin'): ?>
+                <form action="<?= BASE_URL ?>/api/external_reviews.php" method="POST" class="d-inline">
+                    <input type="hidden" name="book_id" value="<?= $bookId ?>">
+                    <input type="hidden" name="limit" value="3">
+                    <button type="submit" class="btn btn-sm btn-outline-dark bg-white rounded-pill px-3">
+                        + Generate Review
+                    </button>
+                </form>
             <?php endif; ?>
         </div>
     </div>
