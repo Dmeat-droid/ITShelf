@@ -31,6 +31,8 @@ if (!$book) {
 
 $bisaKelola = in_array(currentRole(), ['staff', 'admin'], true);
 $img = imgSrc($book['img_link']);
+$stok = (int)($book['stock'] ?? 0);
+$borrowUrl = BASE_URL . '/interactions/borrow.php?book_id=' . (int)$book['id'];
 
 renderHeader($book['title']);
 ?>
@@ -76,8 +78,8 @@ renderHeader($book['title']);
                     <div class="col-6 col-md-4">
                         <div class="small text-muted">Stok</div>
                         <div class="fw-semibold">
-                            <?php if ((int)$book['stock'] > 0): ?>
-                                <?= (int)$book['stock'] ?> tersedia
+                            <?php if ($stok > 0): ?>
+                                <?= $stok ?> tersedia
                             <?php else: ?>
                                 <span class="badge bg-danger">Habis</span>
                             <?php endif; ?>
@@ -93,8 +95,14 @@ renderHeader($book['title']);
                     <p class="text-muted fst-italic">Sinopsis belum tersedia.</p>
                 <?php endif; ?>
 
-                <div class="d-flex gap-2 mt-4">
+                <div class="d-flex flex-wrap gap-2 mt-4">
                     <a href="<?= BASE_URL ?>/books/index.php" class="btn btn-outline-secondary">&larr; Kembali</a>
+
+                    <?php if ($stok > 0): ?>
+                        <a href="<?= $borrowUrl ?>" class="btn btn-primary">Pinjam Buku</a>
+                    <?php else: ?>
+                        <button type="button" class="btn btn-secondary" disabled>Stok Habis</button>
+                    <?php endif; ?>
 
                     <?php if ($bisaKelola): ?>
                         <a href="<?= BASE_URL ?>/books/form.php?id=<?= (int)$book['id'] ?>"
