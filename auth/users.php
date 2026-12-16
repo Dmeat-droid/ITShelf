@@ -11,6 +11,7 @@ $editUser = null;
 
 // 1. Proses Hapus User (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    verifyCsrf();
     $deleteId = (int)($_POST['id'] ?? 0);
 
     if ($deleteId === currentUserId()) {
@@ -24,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
 
 // 2. Proses Simpan (Create atau Update) User (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save') {
+    verifyCsrf();
     $id       = (int)($_POST['id'] ?? 0);
     $username = trim($_POST['username'] ?? '');
     $role = $_POST['role'] ?? 'customer';
@@ -64,6 +66,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
                 $stmt = $pdo->prepare("UPDATE users SET username = ?, role = ? WHERE id = ?");
                 $stmt->execute([$username, $role, $id]);
             }
+            if ($id === currentUserId()) {
+                $_SESSION['user']['username'] = $username;
+            }
             $success = 'Data user berhasil diperbarui.';
         }
     }
@@ -78,13 +83,39 @@ if (isset($_GET['edit'])) {
 }
 
 // 4. Ambil Seluruh Daftar User
-$users = $pdo->query("SELECT id, username, role, created_at FROM users ORDER BY id ASC")->fetchAll();
+$perPage = 10;
+$page = max(1, (int)($_GET['page'] ?? 1));
+$totalUsers = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+$totalPages = max(1, (int)ceil($totalUsers / $perPage));
+$page = min($page, $totalPages);
+$offset = ($page - 1) * $perPage;
+$stmt = $pdo->prepare("SELECT id, username, role, created_at FROM users ORDER BY id ASC LIMIT $perPage OFFSET $offset");
+$stmt->execute();
+$users = $stmt->fetchAll();
+$allUsers = $pdo->query("SELECT id, role FROM users")->fetchAll();
+$userCounts = ['admin' => 0, 'staff' => 0, 'customer' => 0];
+foreach ($allUsers as $u) {
+    $roleKey = $u['role'] ?? 'customer';
+    if (isset($userCounts[$roleKey])) {
+        $userCounts[$roleKey]++;
+    }
+}
 
 renderHeader('Manajemen User - Admin');
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3 class="mb-0">Manajemen User & Role</h3>
+<div class="page-heading">
+    <div>
+        <div class="page-kicker">Administrasi · Akses Perpustakaan</div>
+        <h1>Manajemen Pengguna</h1>
+    </div>
+</div>
+
+<div class="kpi-grid mb-4">
+    <article class="kpi-card"><div class="kpi-icon kpi-icon-blue"><i class="bi bi-book-fill"></i></div><div><span>Total Buku</span><strong><?= (int)$pdo->query('SELECT COUNT(*) FROM books')->fetchColumn() ?></strong><small>koleksi tercatat</small></div></article>
+    <article class="kpi-card"><div class="kpi-icon kpi-icon-amber"><i class="bi bi-arrow-left-right"></i></div><div><span>Buku Dipinjam</span><strong><?= (int)$pdo->query("SELECT COUNT(*) FROM borrowings WHERE status = 'approved'")->fetchColumn() ?></strong><small>sirkulasi aktif</small></div></article>
+    <article class="kpi-card"><div class="kpi-icon kpi-icon-green"><i class="bi bi-person-check-fill"></i></div><div><span>Anggota Aktif</span><strong><?= $userCounts['customer'] ?></strong><small>akun pelanggan</small></div></article>
+    <article class="kpi-card"><div class="kpi-icon kpi-icon-red"><i class="bi bi-clock-history"></i></div><div><span>Keterlambatan</span><strong><?= (int)$pdo->query("SELECT COUNT(*) FROM borrowings WHERE status = 'approved' AND return_date < CURDATE()")->fetchColumn() ?></strong><small>perlu tindak lanjut</small></div></article>
 </div>
 
 <?php if ($error): ?>
@@ -97,12 +128,13 @@ renderHeader('Manajemen User - Admin');
 <div class="row g-4">
     <!-- Kolom Kiri: Form Tambah / Edit User -->
     <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-header bg-dark text-white">
-                <?= $editUser ? 'Edit User #' . (int)$editUser['id'] : 'Tambah User Baru' ?>
+        <div class="admin-panel">
+            <div class="admin-panel-header">
+                <h2><?= $editUser ? 'Edit Pengguna #' . (int)$editUser['id'] : 'Daftarkan Pengguna' ?></h2>
             </div>
-            <div class="card-body">
+            <div class="admin-panel-body">
                 <form method="POST" action="users.php">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
                     <input type="hidden" name="action" value="save">
                     <input type="hidden" name="id" value="<?= (int)($editUser['id'] ?? 0) ?>">
 
@@ -145,9 +177,13 @@ renderHeader('Manajemen User - Admin');
 
     <!-- Kolom Kanan: Tabel Daftar User -->
     <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-body table-responsive">
-                <table class="table table-bordered table-hover align-middle mb-0">
+        <div class="admin-panel">
+            <div class="admin-panel-header justify-content-between">
+                <h2>Direktori Anggota</h2>
+                <span class="text-muted small"><?= count($users) ?> rekaman</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>ID</th>
@@ -177,14 +213,15 @@ renderHeader('Manajemen User - Admin');
                                     <span class="badge <?= $badge ?>"><?= htmlspecialchars($u['role']) ?></span>
                                 </td>
                                 <td>
-                                    <a href="users.php?edit=<?= (int)$u['id'] ?>" class="btn btn-sm btn-warning">Edit</a>
+                                    <a href="users.php?edit=<?= (int)$u['id'] ?>" class="table-action table-action-edit" title="Edit"><i class="bi bi-pencil-square"></i><span>Edit</span></a>
 
                                     <?php if ((int)$u['id'] !== currentUserId()): ?>
                                         <form method="POST" action="users.php" class="d-inline"
                                               onsubmit="return confirm('Yakin ingin menghapus user ini?');">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
-                                            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                            <button type="submit" class="table-action table-action-delete" title="Hapus"><i class="bi bi-trash3-fill"></i><span>Hapus</span></button>
                                         </form>
                                     <?php endif; ?>
                                 </td>
@@ -193,6 +230,18 @@ renderHeader('Manajemen User - Admin');
                     </tbody>
                 </table>
             </div>
+            <?php if ($totalPages > 1): ?>
+            <nav class="table-pagination" aria-label="Navigasi halaman anggota">
+                <span>Halaman <?= $page ?> dari <?= $totalPages ?></span>
+                <div>
+                    <a class="page-link<?= $page <= 1 ? ' disabled' : '' ?>" href="users.php?page=<?= max(1, $page - 1) ?>"><i class="bi bi-chevron-left"></i></a>
+                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                        <a class="page-link<?= $i === $page ? ' active' : '' ?>" href="users.php?page=<?= $i ?>"><?= $i ?></a>
+                    <?php endfor; ?>
+                    <a class="page-link<?= $page >= $totalPages ? ' disabled' : '' ?>" href="users.php?page=<?= min($totalPages, $page + 1) ?>"><i class="bi bi-chevron-right"></i></a>
+                </div>
+            </nav>
+            <?php endif; ?>
         </div>
     </div>
 </div>
