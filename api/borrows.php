@@ -5,7 +5,7 @@ require_once __DIR__ . '/../config.php';
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 
-function sendResponse(string $type, string $msg): void {
+function sendResponse(int $code, string $type, string $msg, array $extra = []): void {
     $_SESSION['borrow_flash'] = ['type' => $type, 'msg' => $msg];
     header('Location: ' . BASE_URL . '/interactions/borrow.php');
     exit;
@@ -156,8 +156,9 @@ if ($method === 'POST') {
             $pdo->prepare('UPDATE borrowings SET status = ? WHERE id = ?')->execute([$newStatus, $borrowId]);
             $pdo->commit();
 
-            $msg = $newStatus === 'approved' ? 'Peminjaman berhasil disetujui (Approved).' : 'Peminjaman telah ditolak (Rejected).';
-            sendResponse(200, 'success', $msg);
+            $type = $newStatus === 'approved' ? 'success' : 'danger';
+            $msg  = $newStatus === 'approved' ? 'Peminjaman berhasil disetujui (Approved).' : 'Peminjaman telah ditolak (Rejected).';
+            sendResponse(200, $type, $msg);
         } catch (Exception $e) {
             $pdo->rollBack();
             sendResponse(500, 'danger', 'Terjadi kesalahan saat memperbarui status.');
