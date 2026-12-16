@@ -11,6 +11,7 @@ function renderHeader(string $title = 'Perpustakaan ITS'): void {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($title) ?></title>
+    <link rel="icon" href="../assets/img/library-icon.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,7 +37,7 @@ function renderHeader(string $title = 'Perpustakaan ITS'): void {
             </a>
             <?php endif; ?>
             <a href="<?= BASE_URL ?>/interactions/borrow.php?status=approved" class="sidebar-link<?= $isReportSection ? ' active' : '' ?>">
-                <i class="bi bi-bar-chart-fill"></i><span>Laporan</span>
+                <i class="bi bi-bar-chart-fill"></i><span>Kelola Peminjaman</span>
             </a>
         </nav>
         <div class="sidebar-account">
