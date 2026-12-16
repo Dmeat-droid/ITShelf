@@ -169,6 +169,24 @@ renderHeader($judulHalaman);
             </div>
         <?php endif; ?>
 
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <label for="external_lookup_query" class="form-label fw-semibold">
+                    <i class="bi bi-cloud-download me-1"></i>Isi Otomatis dari Katalog Eksternal (Opsional)
+                </label>
+                <div class="input-group">
+                    <input type="text" id="external_lookup_query" class="form-control"
+                           placeholder="Masukkan ISBN (mis. 9780132350884) atau judul buku...">
+                    <button type="button" id="external_lookup_btn" class="btn btn-outline-primary">
+                        Cari Metadata
+                    </button>
+                </div>
+                <div class="form-text">Mencari metadata melalui Open Library (dengan fallback Google Books) untuk mengisi form otomatis.</div>
+                <div id="external_lookup_status" class="mt-2 small d-none"></div>
+                <div id="external_lookup_results" class="list-group mt-2 d-none"></div>
+            </div>
+        </div>
+
         <div class="card shadow-sm">
             <div class="card-body">
                 <form method="post" action="<?= htmlspecialchars($actionUrl) ?>" novalidate>
@@ -219,12 +237,13 @@ renderHeader($judulHalaman);
                         <input type="url" id="img_link" name="img_link" class="form-control"
                                maxlength="2000" required placeholder="https://..."
                                value="<?= htmlspecialchars((string)$book['img_link']) ?>">
-                        <?php if ($imgPreview): ?>
-                            <img src="<?= htmlspecialchars($imgPreview) ?>" alt="Pratinjau sampul"
-                                 class="rounded border mt-2" referrerpolicy="no-referrer"
-                                 style="height: 140px; aspect-ratio: 3 / 4; object-fit: cover;"
-                                 onerror="this.style.display='none'">
-                        <?php endif; ?>
+                        <img id="img_preview"
+                             src="<?= $imgPreview ? htmlspecialchars($imgPreview) : '' ?>"
+                             alt="Pratinjau sampul"
+                             class="rounded border mt-2<?= $imgPreview ? '' : ' d-none' ?>"
+                             referrerpolicy="no-referrer"
+                             style="height: 140px; aspect-ratio: 3 / 4; object-fit: cover;"
+                             onerror="this.classList.add('d-none')">
                         <div class="form-text">Tempel alamat gambar (http:// atau https://).</div>
                     </div>
 
@@ -244,5 +263,135 @@ renderHeader($judulHalaman);
         </div>
     </div>
 </div>
+
+<script>
+(() => {
+    const queryInput = document.getElementById('external_lookup_query');
+    const searchBtn = document.getElementById('external_lookup_btn');
+    const statusBox = document.getElementById('external_lookup_status');
+    const resultsBox = document.getElementById('external_lookup_results');
+    const imgInput = document.getElementById('img_link');
+    const imgPreview = document.getElementById('img_preview');
+
+    function updateImgPreview(url) {
+        const trimmed = (url || '').trim();
+        if (/^https?:\/\//i.test(trimmed)) {
+            imgPreview.src = trimmed;
+            imgPreview.classList.remove('d-none');
+        } else {
+            imgPreview.removeAttribute('src');
+            imgPreview.classList.add('d-none');
+        }
+    }
+
+    imgInput.addEventListener('input', () => updateImgPreview(imgInput.value));
+
+    function setStatus(message, typeClass = 'text-muted') {
+        statusBox.className = 'mt-2 small ' + typeClass;
+        statusBox.textContent = message;
+        statusBox.classList.remove('d-none');
+    }
+
+    function applyBookData(item) {
+        if (item.title) document.getElementById('title').value = item.title;
+        if (item.author) document.getElementById('author').value = item.author;
+        if (item.publication_year) document.getElementById('publication_year').value = item.publication_year;
+        if (item.img_link) {
+            imgInput.value = item.img_link;
+            updateImgPreview(item.img_link);
+        }
+        if (item.synopsis) document.getElementById('synopsis').value = item.synopsis;
+
+        resultsBox.classList.add('d-none');
+        setStatus(`Data dari ${item.source} berhasil diisikan ke form. Silakan pilih Genre dan cek Stok sebelum menyimpan.`, 'text-success fw-semibold');
+    }
+
+    function renderResults(items) {
+        resultsBox.innerHTML = '';
+        if (!items || items.length === 0) {
+            resultsBox.classList.add('d-none');
+            setStatus('Tidak ditemukan buku yang cocok. Coba kata kunci lain atau isi manual.', 'text-warning');
+            return;
+        }
+
+        items.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'list-group-item list-group-item-action d-flex align-items-center gap-3 text-start';
+
+            if (item.img_link) {
+                const thumb = document.createElement('img');
+                thumb.src = item.img_link;
+                thumb.alt = '';
+                thumb.referrerPolicy = 'no-referrer';
+                thumb.className = 'rounded border flex-shrink-0';
+                thumb.style.cssText = 'width: 40px; height: 56px; object-fit: cover;';
+                thumb.onerror = () => thumb.remove();
+                btn.appendChild(thumb);
+            }
+
+            const info = document.createElement('div');
+            info.className = 'flex-grow-1';
+
+            const titleEl = document.createElement('div');
+            titleEl.className = 'fw-semibold';
+            titleEl.textContent = item.title;
+
+            const metaEl = document.createElement('div');
+            metaEl.className = 'small text-muted';
+            const yearLabel = item.publication_year ? ` (${item.publication_year})` : '';
+            metaEl.textContent = `${item.author}${yearLabel} · ${item.source}`;
+
+            info.appendChild(titleEl);
+            info.appendChild(metaEl);
+            btn.appendChild(info);
+
+            btn.addEventListener('click', () => applyBookData(item));
+            resultsBox.appendChild(btn);
+        });
+
+        resultsBox.classList.remove('d-none');
+        setStatus(`Menampilkan ${items.length} hasil. Klik salah satu buku untuk mengisi form:`, 'text-muted');
+    }
+
+    async function runLookup() {
+        const q = queryInput.value.trim();
+        if (q.length < 2) {
+            setStatus('Masukkan minimal 2 karakter (ISBN atau judul buku).', 'text-danger');
+            return;
+        }
+
+        searchBtn.disabled = true;
+        searchBtn.textContent = 'Mencari...';
+        resultsBox.classList.add('d-none');
+        setStatus('Menghubungi layanan katalog eksternal...', 'text-muted');
+
+        try {
+            const endpoint = <?= json_encode(BASE_URL . '/api/external_book_lookup.php') ?> + '?q=' + encodeURIComponent(q);
+            const res = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+
+            if (!res.ok || !data.ok) {
+                setStatus(data.error || 'Gagal mengambil metadata buku.', 'text-danger');
+                return;
+            }
+            renderResults(data.results);
+        } catch (err) {
+            setStatus('Terjadi kesalahan jaringan saat mencari metadata buku.', 'text-danger');
+        } finally {
+            searchBtn.disabled = false;
+            searchBtn.textContent = 'Cari Metadata';
+        }
+    }
+
+    searchBtn.addEventListener('click', runLookup);
+    queryInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            runLookup();
+        }
+    });
+})();
+</script>
 
 <?php renderFooter(); ?>
