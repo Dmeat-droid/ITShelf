@@ -2,116 +2,6 @@
 // interactions/review.php
 require_once __DIR__ . '/../config.php';
 
-// Backend Review CRUD
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && basename($_SERVER['SCRIPT_FILENAME']) === 'review.php') {
-    $action = $_POST['action'] ?? '';
-    $bookId = (int)($_POST['book_id'] ?? 0);
-
-    if ($bookId <= 0) {
-        header('Location: ' . BASE_URL . '/books/index.php');
-        exit;
-    }
-
-    if ($action === 'create') {
-        cekRole(['customer', 'staff', 'admin']);
-
-        $rating  = (int)($_POST['rating'] ?? 0);
-        $comment = trim($_POST['comment'] ?? '');
-        $userId  = currentUserId();
-
-        if ($rating < 1 || $rating > 5 || $comment === '') {
-            $_SESSION['review_flash'] = [
-                'type' => 'danger',
-                'msg'  => 'Rating (1–5) dan komentar wajib diisi.'
-            ];
-        } else {
-            // Cek apakah customer sudah pernah memberi review pada buku ini
-            $checkStmt = $pdo->prepare('SELECT id FROM reviews WHERE book_id = ? AND user_id = ?');
-            $checkStmt->execute([$bookId, $userId]);
-
-            if ($checkStmt->fetch()) {
-                $_SESSION['review_flash'] = [
-                    'type' => 'warning',
-                    'msg'  => 'Anda sudah memberikan review untuk buku ini. Silakan edit review Anda.'
-                ];
-            } else {
-                $stmt = $pdo->prepare('INSERT INTO reviews (book_id, user_id, rating, comment) VALUES (?, ?, ?, ?)');
-                $stmt->execute([$bookId, $userId, $rating, $comment]);
-
-                $_SESSION['review_flash'] = [
-                    'type' => 'success',
-                    'msg'  => 'Review berhasil ditambahkan.'
-                ];
-            }
-        }
-    } elseif ($action === 'update') {
-        cekRole(['customer', 'staff', 'admin']);
-
-        $reviewId = (int)($_POST['review_id'] ?? 0);
-        $rating   = (int)($_POST['rating'] ?? 0);
-        $comment  = trim($_POST['comment'] ?? '');
-
-        $stmt = $pdo->prepare('SELECT user_id FROM reviews WHERE id = ? AND book_id = ?');
-        $stmt->execute([$reviewId, $bookId]);
-        $review = $stmt->fetch();
-
-        if (!$review) {
-            $_SESSION['review_flash'] = [
-                'type' => 'danger',
-                'msg'  => 'Review tidak ditemukan.'
-            ];
-        } else {
-            // Pastikan hanya pemilik review (atau staff/admin via cekOwner) yang bisa mengedit
-            cekOwner((int)$review['user_id']);
-
-            if ($rating < 1 || $rating > 5 || $comment === '') {
-                $_SESSION['review_flash'] = [
-                    'type' => 'danger',
-                    'msg'  => 'Rating (1–5) dan komentar wajib diisi.'
-                ];
-            } else {
-                $updateStmt = $pdo->prepare('UPDATE reviews SET rating = ?, comment = ? WHERE id = ?');
-                $updateStmt->execute([$rating, $comment, $reviewId]);
-
-                $_SESSION['review_flash'] = [
-                    'type' => 'success',
-                    'msg'  => 'Review berhasil diperbarui.'
-                ];
-            }
-        }
-    } elseif ($action === 'delete') {
-        cekRole(['customer', 'staff', 'admin']);
-
-        $reviewId = (int)($_POST['review_id'] ?? 0);
-
-        $stmt = $pdo->prepare('SELECT user_id FROM reviews WHERE id = ? AND book_id = ?');
-        $stmt->execute([$reviewId, $bookId]);
-        $review = $stmt->fetch();
-
-        if (!$review) {
-            $_SESSION['review_flash'] = [
-                'type' => 'danger',
-                'msg'  => 'Review tidak ditemukan.'
-            ];
-        } else {
-            // Customer hanya bisa hapus milik sendiri; staff & admin bisa hapus semua
-            cekOwner((int)$review['user_id']);
-
-            $delStmt = $pdo->prepare('DELETE FROM reviews WHERE id = ?');
-            $delStmt->execute([$reviewId]);
-
-            $_SESSION['review_flash'] = [
-                'type' => 'success',
-                'msg'  => 'Review berhasil dihapus.'
-            ];
-        }
-    }
-
-    header('Location: ' . BASE_URL . '/books/detail.php?id=' . $bookId . '#reviews-section');
-    exit;
-}
-
-// Review UI function
 function renderReviewSection(PDO $pdo, int $bookId): void {
     $role   = currentRole();
     $userId = currentUserId();
@@ -119,7 +9,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
     $flash = $_SESSION['review_flash'] ?? null;
     unset($_SESSION['review_flash']);
 
-    // Ambil semua Review untuk buku ini
+    // Ambil semua review untuk buku ini
     $stmt = $pdo->prepare('
         SELECT r.id, r.user_id, r.rating, r.comment, r.created_at, u.username, u.role
         FROM reviews r
@@ -180,7 +70,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                 <?php endforeach; ?>
             <?php endif; ?>
 
-            <?php if ($role != 'anonymous' && !$hasReviewed): ?>
+            <?php if ($role !== 'anonymous' && !$hasReviewed): ?>
                 <button type="button"
                         class="btn btn-sm btn-primary rounded-pill px-3 ms-md-2"
                         data-bs-toggle="modal"
@@ -217,7 +107,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
         <div class="row g-4">
             <?php foreach ($reviews as $rev): ?>
                 <?php
-                $isOwner     = ($role != 'anonymous' && $userId === (int)$rev['user_id']);
+                $isOwner     = ($role !== 'anonymous' && $userId === (int)$rev['user_id']);
                 $canModerate = in_array($role, ['staff', 'admin'], true);
                 $filledStars = str_repeat('★ ', (int)$rev['rating']);
                 $emptyStars  = str_repeat('☆ ', 5 - (int)$rev['rating']);
@@ -229,15 +119,15 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                                 <!-- Card Header -->
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <div class="d-flex align-items-center gap-2">
-                                        <img src="https://ui-avatars.com/api/?name=<?= htmlspecialchars($rev['username']) ?>&background=random&color=fff" alt="Profile" class="rounded-circle" width="36" height="36">
-                                        
+                                        <img src="https://ui-avatars.com/api/?name=<?= urlencode($rev['username']) ?>&background=random&color=fff" alt="Profile" class="rounded-circle" width="36" height="36">
+
                                         <div class="d-flex flex-column text-start lh-sm">
                                             <span class="fw-bold mb-0 text-dark"><?= htmlspecialchars($rev['username']) ?></span>
                                             <small class="fw-semibold fst-italic text-dark text-opacity-75" style="font-size: 0.75rem; text-transform: capitalize;">
                                                 <?= htmlspecialchars($rev['role']) ?>
                                             </small>
                                         </div>
-                                        
+
                                         <?php if ($isOwner): ?>
                                             <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle">Anda</span>
                                         <?php endif; ?>
@@ -270,7 +160,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                                             </button>
                                         <?php endif; ?>
 
-                                        <form action="<?= BASE_URL ?>/interactions/review.php" method="POST" class="d-inline"
+                                        <form action="<?= BASE_URL ?>/api/reviews.php" method="POST" class="d-inline"
                                               onsubmit="return confirm('Yakin ingin menghapus review ini?');">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="book_id" value="<?= $bookId ?>">
@@ -291,7 +181,7 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
                     <div class="modal fade" id="editReviewModal<?= (int)$rev['id'] ?>" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content border-0 shadow rounded-4">
-                                <form action="<?= BASE_URL ?>/interactions/review.php" method="POST">
+                                <form action="<?= BASE_URL ?>/api/reviews.php" method="POST">
                                     <div class="modal-header border-0 pb-0 px-4 pt-4">
                                         <h5 class="modal-title fw-bold">Edit Review</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -331,11 +221,11 @@ function renderReviewSection(PDO $pdo, int $bookId): void {
     <?php endif; ?>
 
     <!-- Modal Tambah Review -->
-    <?php if ($role != 'anonymous' && !$hasReviewed): ?>
+    <?php if ($role !== 'anonymous' && !$hasReviewed): ?>
         <div class="modal fade" id="createReviewModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow rounded-4">
-                    <form action="<?= BASE_URL ?>/interactions/review.php" method="POST">
+                    <form action="<?= BASE_URL ?>/api/reviews.php" method="POST">
                         <div class="modal-header border-0 pb-0 px-4 pt-4">
                             <h5 class="modal-title fw-bold">Tulis Review</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
