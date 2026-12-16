@@ -9,6 +9,7 @@ if (currentRole() !== 'anonymous') {
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
@@ -16,6 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Semua kolom wajib diisi.';
     } elseif (preg_match('/\s/', $username)) {
         $error = 'Username tidak boleh mengandung spasi.';
+    } elseif (strlen($password) < 6) {
+        $error = 'Password minimal 6 karakter.';
     } else {
         $cek = $pdo->prepare("SELECT id FROM users WHERE username = ?");
         $cek->execute([$username]);
@@ -42,6 +45,7 @@ renderHeader('Register - Perpustakaan');
                     <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
                 <?php endif; ?>
                 <form method="POST">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
                     <div class="mb-3">
                         <label class="form-label">Username</label>
                         <input type="text" name="username" class="form-control" required>
@@ -52,6 +56,9 @@ renderHeader('Register - Perpustakaan');
                     </div>
                     <button type="submit" class="btn btn-success w-100">Daftar</button>
                 </form>
+                <p class="mt-3 mb-0 small text-center">
+                    Sudah punya akun? <a href="login.php">Masuk di sini</a>
+                </p>
             </div>
         </div>
     </div>

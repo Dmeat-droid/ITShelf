@@ -11,6 +11,7 @@ $editUser = null;
 
 // 1. Proses Hapus User (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    verifyCsrf();
     $deleteId = (int)($_POST['id'] ?? 0);
 
     if ($deleteId === currentUserId()) {
@@ -24,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
 
 // 2. Proses Simpan (Create atau Update) User (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save') {
+    verifyCsrf();
     $id       = (int)($_POST['id'] ?? 0);
     $username = trim($_POST['username'] ?? '');
     $role = $_POST['role'] ?? 'customer';
@@ -64,6 +66,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
                 $stmt = $pdo->prepare("UPDATE users SET username = ?, role = ? WHERE id = ?");
                 $stmt->execute([$username, $role, $id]);
             }
+            if ($id === currentUserId()) {
+                $_SESSION['user']['username'] = $username;
+            }
             $success = 'Data user berhasil diperbarui.';
         }
     }
@@ -103,6 +108,7 @@ renderHeader('Manajemen User - Admin');
             </div>
             <div class="card-body">
                 <form method="POST" action="users.php">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
                     <input type="hidden" name="action" value="save">
                     <input type="hidden" name="id" value="<?= (int)($editUser['id'] ?? 0) ?>">
 
@@ -182,6 +188,7 @@ renderHeader('Manajemen User - Admin');
                                     <?php if ((int)$u['id'] !== currentUserId()): ?>
                                         <form method="POST" action="users.php" class="d-inline"
                                               onsubmit="return confirm('Yakin ingin menghapus user ini?');">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
                                             <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
