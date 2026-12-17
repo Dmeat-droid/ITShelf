@@ -59,7 +59,7 @@ renderHeader($role === 'customer' ? 'Peminjaman Saya' : 'Kelola Peminjaman');
 
     <div class="d-flex flex-wrap align-items-center gap-2">
         <?php foreach (['all' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $key => $label): ?>
-            <a href="?status=<?= $key ?>" class="btn btn-sm rounded-pill px-3 <?= $statusFilter === $key ? 'btn-dark' : 'btn-outline-secondary bg-white' ?>">
+            <a href="?status=<?= $key ?>" class="btn btn-sm rounded-pill px-3 <?= $statusFilter === $key ? 'btn-dark' : 'btn-outline-secondary' ?>">
                 <?= $label ?>
             </a>
         <?php endforeach; ?>
