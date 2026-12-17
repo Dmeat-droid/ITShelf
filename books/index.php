@@ -3,8 +3,6 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../layout.php';
 require_once __DIR__ . '/book_helper.php';
 
-// Halaman publik: semua role (termasuk anonymous) boleh melihat.
-
 // 1. Ambil filter dari URL
 $q = trim($_GET['q'] ?? '');
 $genreId = filter_input(INPUT_GET, 'genre', FILTER_VALIDATE_INT) ?: 0;
@@ -45,7 +43,7 @@ renderHeader('Katalog Buku');
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Katalog Buku</h1>
+    <h1 class="h2 fw-bold mb-1">Katalog Buku</h1>
     <?php if ($bisaKelola): ?>
         <a href="<?= BASE_URL ?>/books/form.php" class="btn btn-primary">+ Tambah Buku</a>
     <?php endif; ?>
