@@ -12,8 +12,6 @@ Sistem manajemen perpustakaan digital ITS berbasis web yang menangani alur opera
 | Aziz Al**faris**i | 5025251130 |
 | Gede Mahendra **Nanda** Udrayana | 5025251224 |
 
----
-
 ## Main Features
 
 ### 1. Autentikasi & Manajemen Pengguna (`auth/`)
@@ -38,8 +36,6 @@ Sistem manajemen perpustakaan digital ITS berbasis web yang menangani alur opera
 * **External Book Lookup (`api/external_book_lookup.php`):** Mengambil metadata buku dari layanan External API untuk mengisi detail buku.
 * **JSON Reviews API (`api/external_reviews.php`):** Menyediakan data ulasan dan mengambil komentar dari `https://dummyjson.com/comments`.
 
----
-
 ## Tech Stack
 | Section | Specification |
 | --- | --- |
@@ -49,41 +45,40 @@ Sistem manajemen perpustakaan digital ITS berbasis web yang menangani alur opera
 | **HTTP Client & External Services** | PHP `cURL`, External Book Lookup API, & DummyJSON REST API |
 | **Web Server** | Apache (XAMPP) |
 
----
-
 ## Directory Structure
 
 ```text
 itshelf/
 ├── api/
-│   ├── borrows.php                # Backend CRUD peminjaman & approval stok
-│   ├── external_book_lookup.php   # Endpoint lookup metadata buku dari External API
-│   ├── external_reviews.php       # Secure JSON API (GET) & DummyJSON seeder (POST)
-│   └── reviews.php                # Backend CRUD ulasan buku
+│   ├── borrows.php            # Backend CRUD peminjaman & approval stok
+│   ├── external_reviews.php   # Secure JSON API (GET) & DummyJSON seeder (POST)
+│   └── reviews.php            # Backend CRUD ulasan buku
 ├── assets/
-│   └── css/
-│       └── app.css                # Styling kustom navbar, sidebar admin, & komponen UI
+│   ├── css/
+│   │   └── app.css            
+│   └── img/
+│       └── library-icon.png   
 ├── auth/
-│   ├── login.php                  # Halaman & proses login
-│   ├── logout.php                 # Penghancuran session & logout
-│   ├── register.php               # Halaman & proses registrasi customer
-│   └── users.php                  # Manajemen data & role pengguna (Admin)
+│   ├── login.php              # Halaman & proses login
+│   ├── logout.php             # Proses logout
+│   ├── register.php           # Halaman & proses registrasi customer
+│   └── users.php              # Manajemen data & role pengguna (Admin)
 ├── books/
-│   ├── book_helper.php            # Fungsi bantu query & validasi buku
-│   ├── delete.php                 # Proses hapus buku
-│   ├── detail.php                 # Halaman detail buku & integrasi renderReviewSection()
-│   ├── form.php                   # Form tambah/edit buku + integrasi external book lookup
-│   └── index.php                  # Halaman utama katalog buku
+│   ├── book_helper.php        # Fungsi bantu query & validasi buku
+│   ├── delete.php             # Proses hapus buku
+│   ├── detail.php             # Halaman detail buku & integrasi renderReviewSection()
+│   ├── form.php               # Form tambah/edit buku
+│   └── index.php              # Halaman utama katalog buku
 ├── interactions/
-│   ├── borrow.php                 # Antarmuka peminjaman (Customer) & panel Acc/Reject (Staff/Admin)
-│   └── review.php                 # Komponen UI daftar review, filter rating, & modal form
-├── config.php                     # Koneksi database PDO, session, BASE_URL, cekRole(), & cekOwner()
-├── database.sql                   # Skema tabel relasional & data awal (seed)
-├── index.php                      # Entry point (redirect ke katalog buku)
-├── layout.php                     # Template header/footer adaptif (Top Navbar & Admin Sidebar)
-└── README.md                      # Dokumentasi proyek
+│   ├── borrow.php             # Halaman kelola peminjaman
+│   └── review.php             # Komponen UI daftar review, filter rating, & modal form
+├── .gitignore                 
+├── config.php                 # Koneksi database PDO dan konfigurasi fungsi validasi
+├── database.sql               # Skema tabel relasional 
+├── index.php                  # Entry point (redirect ke katalog buku)
+├── layout.php                 # Template header/footer adaptif
+└── README.md                  # Dokumentasi proyek
 ```
----
 
 ## Database Scheme
 
@@ -93,8 +88,6 @@ Database menggunakan 5 tabel relasional dengan *Foreign Key constraints*:
 3. `books` — Data buku beserta `genre_id` dan jumlah `stock`.
 4. `reviews` — Relasi `book_id` dan `user_id` dengan nilai `rating` (1–5) dan `comment`.
 5. `borrowings` — Relasi `book_id` dan `user_id` dengan `borrow_date`, `return_date`, dan `status` (`pending`, `approved`, `rejected`).
-
----
 
 ## How to Run (Installation & Setup)
 
@@ -111,11 +104,7 @@ Database menggunakan 5 tabel relasional dengan *Foreign Key constraints*:
    * Pastikan ekstensi `pdo_mysql` dan `curl` aktif pada `php.ini`.
    * Buka browser dan akses `http://localhost/itshelf`.
 
----
-
 ## API Endpoint Documentation
-
-Seluruh endpoint berada di dalam direktori `api/` dan dilindungi oleh autentikasi sesi (`cekRole()`).
 
 ### 1. External & Secure JSON Endpoints
 
@@ -128,8 +117,6 @@ Seluruh endpoint berada di dalam direktori `api/` dan dilindungi oleh autentikas
 ### 2. Internal CRUD Endpoints
 * **`POST /api/borrows.php`** — Memproses `action`: `create` (`customer`), `update` (pemilik saat `pending` / `staff` & `admin`), `set_status` (`staff` & `admin`), dan `delete` (pemilik saat `pending` / `staff` & `admin`).
 * **`POST /api/reviews.php`** — Memproses `action`: `create` (user login), `update` (pemilik review), dan `delete` (pemilik review / `staff` & `admin`).
-
----
 
 ## Security Hardening Specification
 
